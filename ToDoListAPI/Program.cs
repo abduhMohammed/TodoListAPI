@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 using System;
+using System.Security.Claims;
 using System.Text;
 using ToDoListAPI.Models;
 using ToDoListAPI.Repository;
@@ -60,7 +61,8 @@ namespace ToDoListAPI
                     ValidAudience = builder.Configuration["JWT:AudienceURL"],
                     ValidIssuer = builder.Configuration["JWT:IssuerURL"],
                     IssuerSigningKey = new
-                            SymmetricSecurityKey(Encoding.UTF8.GetBytes(builder.Configuration["JWT:Secret"]))
+                            SymmetricSecurityKey(Encoding.UTF8.GetBytes(builder.Configuration["JWT:Secret"])),
+                    NameClaimType = ClaimTypes.NameIdentifier
                 };
             });
 

@@ -6,7 +6,7 @@ namespace ToDoListAPI.DTO
     {
         [Required]
         [Display(Name = "Old Password")]
-        public string? OldPasswrod { get; set; }
+        public string? OldPassword { get; set; }
 
         [Required]
         [Display(Name = "New Password")]

@@ -71,7 +71,7 @@ namespace ToDoListAPI.Controllers
                         List<Claim> claims = new List<Claim>();
 
                         claims.Add(new Claim(JwtRegisteredClaimNames.Jti, Guid.NewGuid().ToString()));
-                        claims.Add(new Claim(ClaimTypes.NameIdentifier, Guid.NewGuid().ToString()));
+                        claims.Add(new Claim(ClaimTypes.NameIdentifier, UserFromDB.Id.ToString()));
                         claims.Add(new Claim(ClaimTypes.Name, UserFromDB.UserName));
 
                         var UserRoles = await UserManager.GetRolesAsync(UserFromDB);
@@ -113,25 +113,27 @@ namespace ToDoListAPI.Controllers
             return BadRequest(ModelState);
         }
 
+        [Authorize]
         [HttpPost("Change-Password")]
         public async Task<IActionResult> ChangePassword([FromBody]ChangePasswordDTO changePasswordDTO)
         {
             if (ModelState.IsValid) 
             {
                 var user = await UserManager.GetUserAsync(User);
-                if (user == null) return Unauthorized();
-
-                IdentityResult result = 
-                        await UserManager
-                            .ChangePasswordAsync(user, changePasswordDTO.OldPasswrod, changePasswordDTO.NewPassword);
-
-                if (result.Succeeded)
+                if (user != null)
                 {
-                    return Ok("Password Changed Successfully!");
+                    IdentityResult result =
+                            await UserManager
+                                .ChangePasswordAsync(user, changePasswordDTO.OldPassword, changePasswordDTO.NewPassword);
+
+                    if (result.Succeeded)
+                    {
+                        return Ok("Password Changed Successfully!");
+                    }
+                    return BadRequest(result.Errors.ToList());
                 }
-                ModelState.AddModelError("New Password", "Password is Invalid");
             }
-            return BadRequest(ModelState);
+            return BadRequest(ModelState.ToList());
         }
     }
 }
