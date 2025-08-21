@@ -16,17 +16,20 @@ namespace ToDoListAPI.Controllers
     [ApiController]
     public class AccountController : ControllerBase
     {
-        public AccountController(UserManager<Application> userManager, IConfiguration Configuration)
+        public AccountController
+            (UserManager<Application> userManager, SignInManager<Application> signInManager, IConfiguration Configuration)
         {
             UserManager = userManager;
+            SignInManager = signInManager;
             this.Configuration = Configuration;
         }
 
         public UserManager<Application> UserManager { get; }
+        public SignInManager<Application> SignInManager { get; }
         public IConfiguration Configuration { get; }
 
         [HttpPost("Register")]
-        public async Task<IActionResult> Register(RegisterDTO UserFromRequest)
+        public async Task<IActionResult> Register([FromBody]RegisterDTO UserFromRequest)
         {
             if (ModelState.IsValid)
             {
@@ -41,13 +44,11 @@ namespace ToDoListAPI.Controllers
                 {
                     return Ok();
                 }
-
                 foreach(var item in result.Errors)
                 {
                     ModelState.AddModelError("Password", item.Description);
                 }
             }
-
             return BadRequest(ModelState);
         }
 
@@ -57,17 +58,17 @@ namespace ToDoListAPI.Controllers
         {
             if (ModelState.IsValid) 
             {
-                Application UserFromDB = 
+                Application? UserFromDB = 
                     await UserManager.FindByNameAsync(UserFromRequest.UserName);
 
-                if(UserFromDB != null)
+                if (UserFromDB is not null)
                 {
                     bool found =
                         await UserManager.CheckPasswordAsync(UserFromDB, UserFromRequest.Password);
 
                     if (found)
                     {
-                        #region
+                        #region Claims
                         List<Claim> claims = new List<Claim>();
 
                         claims.Add(new Claim(JwtRegisteredClaimNames.Jti, Guid.NewGuid().ToString()));
@@ -81,14 +82,13 @@ namespace ToDoListAPI.Controllers
                         }
                         #endregion
 
-                        #region
-                        string sekretKey = "this is my secret key, i'm abduh mohamed abduh abdelaziz";
-                        var key = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(sekretKey));
+                        #region Signing_Credentials
+                        var key = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(Configuration["JWT:Secret"]));
 
                         var SignCred = new SigningCredentials(key, SecurityAlgorithms.HmacSha256);
                         #endregion
 
-                        #region
+                        #region Design_The_Token
                         var token = new JwtSecurityToken(
                             issuer: Configuration["JWT:IssuerURL"],
                             audience: Configuration["JWT:AudienceURL"],
@@ -98,8 +98,6 @@ namespace ToDoListAPI.Controllers
                             );
                         #endregion
 
-                        //var tokenString = new JwtSecurityTokenHandler().WriteToken(token);
-                        //return Ok(tokenString);
                         return Ok( new
                         {
                             token = new JwtSecurityTokenHandler().WriteToken(token),
@@ -113,27 +111,13 @@ namespace ToDoListAPI.Controllers
             return BadRequest(ModelState);
         }
 
+        [HttpGet("Logout")]
         [Authorize]
-        [HttpPost("Change-Password")]
-        public async Task<IActionResult> ChangePassword([FromBody]ChangePasswordDTO changePasswordDTO)
+        public async Task<IActionResult> Logout()
         {
-            if (ModelState.IsValid) 
-            {
-                var user = await UserManager.GetUserAsync(User);
-                if (user != null)
-                {
-                    IdentityResult result =
-                            await UserManager
-                                .ChangePasswordAsync(user, changePasswordDTO.OldPassword, changePasswordDTO.NewPassword);
+            await SignInManager.SignOutAsync();
 
-                    if (result.Succeeded)
-                    {
-                        return Ok("Password Changed Successfully!");
-                    }
-                    return BadRequest(result.Errors.ToList());
-                }
-            }
-            return BadRequest(ModelState.ToList());
+            return Ok(new { Message = "Logout Successful" });
         }
     }
 }

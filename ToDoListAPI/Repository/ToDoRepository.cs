@@ -1,9 +1,9 @@
 ﻿using Microsoft.EntityFrameworkCore;
 using ToDoListAPI.Models;
 
-namespace ToDoListAPI.Repository
+namespace ToDoListAPI.Repository 
 {
-    public class ToDoRepository
+    public class ToDoRepository : IToDoRepository
     {
         AppDbContext db;
         public ToDoRepository(AppDbContext db)
