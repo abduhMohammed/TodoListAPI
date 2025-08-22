@@ -8,6 +8,7 @@ using System.Security.Claims;
 using System.Text;
 using ToDoListAPI.Models;
 using ToDoListAPI.Repository;
+using ToDoListAPI.Services;
 
 namespace ToDoListAPI
 {
@@ -30,6 +31,7 @@ namespace ToDoListAPI
             });
 
             builder.Services.AddScoped<ToDoRepository, ToDoRepository>();
+            builder.Services.AddScoped<AuthService, AuthService>();
 
             //Identity
             builder.Services.AddIdentity<Application, IdentityRole>(option =>
