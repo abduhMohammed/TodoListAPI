@@ -1,9 +1,11 @@
 ﻿using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Mvc;
 using ToDoListAPI.DTO;
 using ToDoListAPI.Models;
 using ToDoListAPI.Repository;
+using ToDoListAPI.Services;
 
 namespace ToDoListAPI.Controllers
 {
@@ -11,124 +13,60 @@ namespace ToDoListAPI.Controllers
     [ApiController]
     public class ToDoController : ControllerBase
     {
-        ToDoRepository repository;
-        public ToDoController(ToDoRepository repository)
+        ToDoService doService;
+        public ToDoController(ToDoService doService)
         {
-            this.repository = repository; 
+            this.doService = doService;
         }
 
         [HttpGet]
         [Authorize]
         public IActionResult GetAll()
         {
-            List<ToDo> toDos = repository.SelectAll();
-
-            if (toDos.Count == 0)
-                return NotFound();
-            else
-            {
-                List<ToDoDTO> toDoDTOs = new List<ToDoDTO>();   
-                
-                foreach(ToDo toDo in toDos)
-                {
-                    ToDoDTO toDoDTO = new ToDoDTO()
-                    {
-                        id = toDo.id,
-                        Title = toDo.title,
-                        Description = toDo.description,
-                        IsCompleted = toDo.IsCompleted,
-                        DueDate = toDo.DueDate
-                    };
-
-                    toDoDTOs.Add(toDoDTO);
-                }
-                return Ok(toDoDTOs);
-            }
+            List<ToDoDTO> todos = doService.GetAll();
+            return Ok(todos);
         }
 
         [HttpGet("{id}")]
         [Authorize]
-        public IActionResult GetById(int id) 
+        public IActionResult GetById(int id)
         {
-            ToDo todo = repository.SelectById(id);
-
-            if(todo.id != id) return BadRequest();
-            if(todo == null) 
-                return NotFound();
-            else
-            {
-                ToDoDTO todoDTO = new ToDoDTO()
-                {
-                    id = todo.id,
-                    Title = todo.title,
-                    Description = todo.description,
-                    IsCompleted = todo.IsCompleted,
-                    DueDate = todo.DueDate
-                };
-
-                return Ok(todoDTO);
-            }
-
+            ToDoDTO? todo = doService.GetById(id);
+            if (todo == null) return NotFound();
+            return Ok(todo);
         }
 
         [HttpPost]
-        public IActionResult Add([FromBody]ToDoDTO toDoDTO)
+        public IActionResult Add([FromBody] ToDoDTO toDoDTO)
         {
-            if(toDoDTO == null) return BadRequest();
+            if (toDoDTO == null) return BadRequest("Todo cannot be null");
             if (!ModelState.IsValid) return BadRequest();
 
-            ToDo toDo = new ToDo()
-            {
-                id = toDoDTO.id,
-                title = toDoDTO.Title,
-                description = toDoDTO.Description,
-                IsCompleted = toDoDTO.IsCompleted,
-                DueDate = toDoDTO.DueDate
-            };
+            var Created = doService.Add(toDoDTO);
 
-            repository.Add(toDo);
-            repository.Save();
-
-            return Created("ay7age", toDoDTO);
+            return CreatedAtAction("GetById", new { id = Created.id }, Created);
         }
 
+
         [HttpPut("{id}")]
-        public IActionResult Edit(int id, [FromBody]ToDoDTO toDoDTO)
+        public IActionResult Edit(int id, [FromBody] ToDoDTO toDoDTO)
         {
-            if(toDoDTO == null) return BadRequest();
-
-            var existingToDo = repository.SelectById(id);
-            if(existingToDo == null) return NotFound();
-
             if (!ModelState.IsValid) return BadRequest();
 
-            existingToDo.id = toDoDTO.id;
-            existingToDo.title = toDoDTO.Title;
-            existingToDo.description = toDoDTO.Description;
-            existingToDo.IsCompleted = toDoDTO.IsCompleted;
-            existingToDo.DueDate = toDoDTO.DueDate;
+            var updated = doService.Edit(id, toDoDTO);
+            if (updated == "NotFound") return NotFound();
+            if (updated == "NoChanges") return Ok(new { message = "No changes were made to the Todo" });
 
-            repository.Update(existingToDo);
-            repository.Save();
-
-            return NoContent();
+            return Ok(new { message = "Todo updated successfully" });
         }
 
         [HttpDelete("{id}")]
         public IActionResult delete(int id)
         {
-            ToDo toDo = repository.SelectById(id);
-            
-            if (toDo == null) return NotFound();
-            if(toDo.id == id) return BadRequest();
-            if(!ModelState.IsValid) return BadRequest();
-
-            repository.Delete(toDo);
-            repository.Save();
+            var deleted = doService.Delete(id);
+            if(!deleted) return NotFound();
 
             return NoContent();
         }
-
-
     }
 }

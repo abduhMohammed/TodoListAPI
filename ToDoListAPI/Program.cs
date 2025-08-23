@@ -30,8 +30,10 @@ namespace ToDoListAPI
                 options.UseSqlServer(builder.Configuration.GetConnectionString("cs"));
             });
 
-            builder.Services.AddScoped<ToDoRepository, ToDoRepository>();
-            builder.Services.AddScoped<AuthService, AuthService>();
+            //Register Services 
+            builder.Services.AddScoped<ToDoRepository>();
+            builder.Services.AddScoped<AuthService>();
+            builder.Services.AddScoped<ToDoService>();
 
             //Identity
             builder.Services.AddIdentity<Application, IdentityRole>(option =>
